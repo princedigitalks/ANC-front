@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #f9f9f9;
+  --color-foreground: #1a1c1c;
+  
+  --color-surface: #f9f9f9;
+  --color-surface-container-low: #f3f3f3;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-high: #ebebeb;
+  --color-surface-bright: #ffffff;
+  
+  --color-primary: #005dac;
+  --color-primary-container: #1976d2;
+  --color-on-primary: #ffffff;
+  
+  --color-on-surface: #1a1c1c;
+  --color-on-surface-variant: #444748;
+  
+  --color-outline-variant: rgba(0, 0, 0, 0.15);
+  
+  --color-card: #ffffff;
+  --color-card-foreground: #1a1c1c;
+  
+  --color-muted: #f3f3f3;
+  --color-muted-foreground: #444748;
+  
+  --color-destructive: #ba1a1a;
+  --color-destructive-foreground: #ffffff;
+  
+  --radius-lg: 1rem;
+  --radius-md: 0.75rem;
+  --radius-sm: 0.5rem;
+  
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply tracking-tight font-medium;
+  }
+  
+  .headline-lg {
+    @apply text-[2rem] leading-tight tracking-[-0.02em] font-medium;
+  }
+  
+  .headline-md {
+    @apply text-[1.5rem] leading-snug tracking-tight font-medium;
+  }
+  
+  .body-md {
+    @apply text-[0.875rem] leading-relaxed;
+  }
+  
+  .label-sm {
+    @apply text-[0.75rem] leading-normal font-medium;
+  }
+}
+
+@layer components {
+  .card-ledger {
+    @apply bg-surface-container-lowest text-foreground rounded-md p-6 shadow-none transition-all duration-200;
+  }
+  
+  .btn-primary {
+    @apply bg-linear-to-br from-primary to-primary-container text-on-primary px-6 py-2.5 rounded-md text-sm font-medium transition-all shadow-sm active:scale-95;
+  }
+  
+  .btn-secondary {
+    @apply bg-surface-container-high text-on-surface px-6 py-2.5 rounded-md text-sm font-medium hover:bg-surface-bright transition-all active:scale-95;
+  }
+  
+  .input-ledger {
+    @apply bg-surface-container-high border-b-2 border-transparent rounded-t-sm text-foreground px-4 py-3 text-sm focus:border-primary outline-none transition-all;
+  }
+  
+  .table-ledger {
+    @apply w-full text-sm text-left border-collapse;
+  }
+  
+  .table-ledger th {
+    @apply py-4 px-4 font-medium text-on-surface-variant bg-surface-container-low;
+  }
+  
+  .table-ledger td {
+    @apply py-4 px-4 border-none;
+  }
+  
+  .table-ledger tr {
+    @apply transition-colors duration-150;
+  }
+  
+  .table-ledger tr:hover {
+    @apply bg-surface-container-high;
+  }
+  
+  .status-chip {
+    @apply px-3 py-1 rounded-full text-[0.75rem] font-bold uppercase tracking-wider;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-surface-container-high rounded-full;
+}
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-on-surface-variant/20;
+}
