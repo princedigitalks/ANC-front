@@ -1,5 +1,6 @@
-'use client';
+'use client'
 
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   Users, 
@@ -17,6 +18,9 @@ import {
 } from 'lucide-react';
 import { KPICard } from '@/components/Dashboard/KPI';
 import { RevenueChart } from '@/components/Dashboard/RevenueChart';
+import { fetchClients } from '@/lib/api/clients';
+import { fetchContracts, type Contract } from '@/lib/api/contracts';
+import { useAuth } from '@/hooks/useAuth';
 
 const recentActivity = [
   { id: 1, type: 'contract', action: 'New AMC Registered', target: 'TechFlow Solutions', time: '2h ago', status: 'success' },
@@ -27,6 +31,55 @@ const recentActivity = [
 
 export default function Dashboard() {
   const router = useRouter();
+  const { user } = useAuth();
+  const [stats, setStats] = useState({
+    clients: 0,
+    contracts: 0,
+    activeContracts: 0,
+    revenue: 0
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadStats = async () => {
+      try {
+        setLoading(true);
+        const [clientsData, contractsData] = await Promise.all([
+          fetchClients(),
+          fetchContracts()
+        ]);
+
+        const activeContracts = contractsData.filter((c: Contract) => c.status === 'active').length;
+        
+        // Simple parser for revenue (sums "$2,400" -> 2400)
+        const totalRevenue = contractsData.reduce((acc: number, c: Contract) => {
+          const val = parseFloat(c.value.replace(/[^0-9.]/g, ''));
+          return isNaN(val) ? acc : acc + val;
+        }, 0);
+
+        setStats({
+          clients: clientsData.length,
+          contracts: contractsData.length,
+          activeContracts,
+          revenue: totalRevenue
+        });
+      } catch (err) {
+        console.error('Failed to load dashboard stats', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (user) loadStats();
+  }, [user]);
+
+  const formatCurrency = (num: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      maximumFractionDigits: 0
+    }).format(num);
+  };
 
   return (
     <div className="space-y-10">
@@ -52,25 +105,25 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         <KPICard 
           label="Total Clients" 
-          value="1,284" 
+          value={loading ? '...' : stats.clients.toString()} 
           trend={{ value: "+12%", type: 'up' }}
           icon={<Users size={20} />}
         />
         <KPICard 
           label="Active AMCs" 
-          value="842" 
+          value={loading ? '...' : stats.activeContracts.toString()} 
           trend={{ value: "+5%", type: 'up' }}
           icon={<FileText size={20} />}
         />
         <KPICard 
-          label="Expiring Domains" 
-          value="12" 
+          label="Expiring Assets" 
+          value="5" 
           trend={{ value: "-2", type: 'down' }}
           icon={<Globe size={20} />}
         />
         <KPICard 
           label="Annual Revenue" 
-          value="$1.2M" 
+          value={loading ? '...' : formatCurrency(stats.revenue)} 
           trend={{ value: "+8%", type: 'up' }}
           icon={<DollarSign size={20} />}
         />
