@@ -1,38 +1,49 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Plus, Search, Filter, Download, FileText, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Plus, Search, Filter, Download, FileText, CheckCircle2, Clock, AlertCircle, Loader2 } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { DataTable } from '@/components/DataTable';
 import { Modal, ConfirmDialog } from '@/components/Modal';
+import { fetchContracts, createContract, updateContract, deleteContract, type Contract } from '@/lib/api/contracts';
+import { useAuth } from '@/hooks/useAuth';
 
-interface Contract {
-  id: string;
-  client: string;
-  service: string;
-  value: string;
-  startDate: string;
-  endDate: string;
-  status: 'active' | 'pending' | 'expired';
-}
-
-const initialContracts: Contract[] = [
-  { id: '1', client: 'TechFlow Solutions', service: 'Server Maintenance', value: '$2,400', startDate: '2025-01-01', endDate: '2026-01-01', status: 'active' },
-  { id: '2', client: 'Global Logistics Ltd', service: 'Security Suite', value: '$1,200', startDate: '2025-03-15', endDate: '2026-03-15', status: 'active' },
-  { id: '3', client: 'Alpha Corp', service: 'Managed IT Support', value: '$5,000', startDate: '2025-06-01', endDate: '2026-06-01', status: 'active' },
-  { id: '4', client: 'Creative Studio', service: 'Cloud Hosting', value: '$800', startDate: '2025-02-10', endDate: '2026-02-10', status: 'expired' },
-  { id: '5', client: 'Zion Healthcare', service: 'Backup & Recovery', value: '$1,500', startDate: '2025-09-01', endDate: '2026-09-01', status: 'active' },
-];
-
-const emptyForm: Omit<Contract, 'id'> = { client: '', service: '', value: '', startDate: '', endDate: '', status: 'active' };
+const emptyForm: Omit<Contract, 'id' | '_id'> = { client: '', service: '', value: '', startDate: '', endDate: '', status: 'active' };
 
 export default function ContractsPage() {
-  const [contracts, setContracts] = useState<Contract[]>(initialContracts);
+  const { user, isAdmin, isManager } = useAuth();
+  const searchParams = useSearchParams();
+  const [contracts, setContracts] = useState<Contract[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Statuses');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingContract, setEditingContract] = useState<Contract | null>(null);
-  const [form, setForm] = useState<Omit<Contract, 'id'>>(emptyForm);
+  const [form, setForm] = useState<Omit<Contract, 'id' | '_id'>>(emptyForm);
   const [deleteTarget, setDeleteTarget] = useState<Contract | null>(null);
+
+  const loadContracts = async () => {
+    try {
+      setLoading(true);
+      const data = await fetchContracts();
+      setContracts(data);
+      setError(null);
+    } catch (err: any) {
+      setError(err.message || 'Failed to fetch contracts');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadContracts();
+    
+    // Auto-open modal if ?new=true is present
+    if (searchParams.get('new') === 'true') {
+      openAdd();
+    }
+  }, [searchParams]);
 
   const filtered = contracts.filter(c => {
     const matchSearch = c.client.toLowerCase().includes(search.toLowerCase()) || c.service.toLowerCase().includes(search.toLowerCase());
@@ -41,21 +52,33 @@ export default function ContractsPage() {
   });
 
   const openAdd = () => { setEditingContract(null); setForm(emptyForm); setModalOpen(true); };
-  const openEdit = (c: Contract) => { setEditingContract(c); setForm({ client: c.client, service: c.service, value: c.value, startDate: c.startDate, endDate: c.endDate, status: c.status }); setModalOpen(true); };
+  const openEdit = (c: Contract) => { setEditingContract(c); setForm({ client: c.client, service: c.service, value: c.value, startDate: new Date(c.startDate).toISOString().split('T')[0], endDate: new Date(c.endDate).toISOString().split('T')[0], status: c.status }); setModalOpen(true); };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!form.client.trim()) return;
-    if (editingContract) {
-      setContracts(prev => prev.map(c => c.id === editingContract.id ? { ...editingContract, ...form } : c));
-    } else {
-      setContracts(prev => [...prev, { ...form, id: Date.now().toString() }]);
+    try {
+      if (editingContract?.id) {
+        await updateContract(editingContract.id, form);
+      } else {
+        await createContract(form);
+      }
+      setModalOpen(false);
+      loadContracts();
+    } catch (err: any) {
+      alert(err.message || 'Failed to save contract');
     }
-    setModalOpen(false);
   };
 
-  const handleDelete = () => {
-    if (deleteTarget) setContracts(prev => prev.filter(c => c.id !== deleteTarget.id));
-    setDeleteTarget(null);
+  const handleDelete = async () => {
+    if (deleteTarget?.id) {
+      try {
+        await deleteContract(deleteTarget.id);
+        setDeleteTarget(null);
+        loadContracts();
+      } catch (err: any) {
+        alert(err.message || 'Failed to delete contract');
+      }
+    }
   };
 
   const columns = [
@@ -74,10 +97,14 @@ export default function ContractsPage() {
       <span className="text-[0.875rem] font-bold text-primary">{item.value}</span>
     )},
     { header: 'Start Date', accessor: (item: Contract) => (
-      <span className="text-[0.75rem] font-bold text-on-surface-variant uppercase tracking-wider">{item.startDate}</span>
+      <span className="text-[0.75rem] font-bold text-on-surface-variant uppercase tracking-wider">
+        {new Date(item.startDate).toLocaleDateString()}
+      </span>
     )},
     { header: 'End Date', accessor: (item: Contract) => (
-      <span className="text-[0.75rem] font-bold text-on-surface-variant uppercase tracking-wider">{item.endDate}</span>
+      <span className="text-[0.75rem] font-bold text-on-surface-variant uppercase tracking-wider">
+        {new Date(item.endDate).toLocaleDateString()}
+      </span>
     )},
     { header: 'Status', accessor: (item: Contract) => (
       <div className="flex items-center gap-2.5">
@@ -98,18 +125,23 @@ export default function ContractsPage() {
         </div>
         <div className="flex items-center gap-4">
           <button className="btn-secondary flex items-center gap-2"><Download size={18} /><span>Export</span></button>
-          <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={18} /><span>New AMC</span></button>
+          {isManager && (
+            <button className="btn-primary flex items-center gap-2" onClick={openAdd}>
+              <Plus size={18} />
+              <span>New AMC</span>
+            </button>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="relative col-span-1 lg:col-span-2">
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-          <input type="text" placeholder="Search contracts..." className="input-ledger w-full pl-12" value={search} onChange={e => setSearch(e.target.value)} />
+          <input type="text" placeholder="Search contracts..." className="input-ledger w-full pl-12 h-12" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <div className="relative">
           <Filter size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-          <select className="input-ledger w-full pl-12 appearance-none cursor-pointer" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+          <select className="input-ledger w-full pl-12 h-12 appearance-none cursor-pointer" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option>All Statuses</option>
             <option>Active</option>
             <option>Pending</option>
@@ -117,7 +149,7 @@ export default function ContractsPage() {
           </select>
         </div>
         <div className="relative">
-          <select className="input-ledger w-full appearance-none cursor-pointer">
+          <select className="input-ledger w-full h-12 appearance-none cursor-pointer">
             <option>Sort by: End Date</option>
             <option>Value (High-Low)</option>
             <option>Client Name</option>
@@ -125,7 +157,12 @@ export default function ContractsPage() {
         </div>
       </div>
 
-      <DataTable columns={columns} data={filtered} onEdit={openEdit} onDelete={setDeleteTarget} />
+      <DataTable<Contract> 
+        columns={columns} 
+        data={filtered} 
+        onEdit={isManager ? openEdit : undefined} 
+        onDelete={isAdmin ? setDeleteTarget : undefined} 
+      />
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editingContract ? 'Edit Contract' : 'New AMC Contract'} size="lg">
         <div className="space-y-5">
@@ -152,11 +189,11 @@ export default function ContractsPage() {
             </div>
             <div className="space-y-2">
               <label className="text-[0.625rem] font-bold text-on-surface-variant uppercase tracking-widest">Start Date</label>
-              <input type="date" className="input-ledger w-full" value={form.startDate} onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))} />
+              <input type="date" className="input-ledger w-full" value={form.startDate instanceof Date ? form.startDate.toISOString().split('T')[0] : form.startDate} onChange={e => setForm(f => ({ ...f, startDate: e.target.value }))} />
             </div>
             <div className="space-y-2">
               <label className="text-[0.625rem] font-bold text-on-surface-variant uppercase tracking-widest">End Date</label>
-              <input type="date" className="input-ledger w-full" value={form.endDate} onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))} />
+              <input type="date" className="input-ledger w-full" value={form.endDate instanceof Date ? form.endDate.toISOString().split('T')[0] : form.endDate} onChange={e => setForm(f => ({ ...f, endDate: e.target.value }))} />
             </div>
           </div>
           <div className="flex justify-end gap-3 pt-2">
