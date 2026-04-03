@@ -9,6 +9,7 @@ export interface Client {
   activeAmcs: number;
   status: 'active' | 'inactive' | 'pending';
   lastActivity?: string | Date;
+  createdAt?: string;
 }
 
 const getHeaders = () => {
