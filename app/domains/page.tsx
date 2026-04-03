@@ -12,32 +12,40 @@ const mockDomains = [
 
 export default function DomainsPage() {
   const columns = [
-    { header: 'Domain Name', accessor: (item: any) => (
-      <div className="flex items-center gap-4">
-        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
-          <Globe size={18} />
+    {
+      header: 'Domain Name', accessor: (item: any) => (
+        <div className="flex items-center gap-4">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
+            <Globe size={18} />
+          </div>
+          <div>
+            <p className="font-bold text-[0.875rem] text-on-surface">{item.name}</p>
+            <p className="text-[0.65rem] font-bold text-on-surface-variant uppercase tracking-widest">{item.registrar}</p>
+          </div>
         </div>
-        <div>
-          <p className="font-bold text-[0.875rem] text-on-surface">{item.name}</p>
-          <p className="text-[0.65rem] font-bold text-on-surface-variant uppercase tracking-widest">{item.registrar}</p>
+      )
+    },
+    {
+      header: 'Environment', accessor: (item: any) => (
+        <div className="flex items-center gap-2">
+          <Activity size={14} className="text-on-surface-variant" />
+          <span className="text-[0.75rem] font-bold text-on-surface-variant uppercase tracking-wider">{item.type}</span>
         </div>
-      </div>
-    )},
-    { header: 'Environment', accessor: (item: any) => (
-       <div className="flex items-center gap-2">
-         <Activity size={14} className="text-on-surface-variant" />
-         <span className="text-[0.75rem] font-bold text-on-surface-variant uppercase tracking-wider">{item.type}</span>
-       </div>
-    )},
-    { header: 'Expiry Date', accessor: (item: any) => (
-      <span className="text-[0.75rem] font-bold text-on-surface-variant uppercase tracking-wider">{new Date(item.expiry).toLocaleDateString()}</span>
-    )},
-    { header: 'Status', accessor: (item: any) => (
-      <div className="flex items-center gap-2.5">
-        <div className={`w-2 h-2 rounded-full ${item.status === 'active' ? 'bg-primary' : 'bg-destructive'} animate-pulse`} />
-        <span className={`text-[0.75rem] font-bold uppercase tracking-widest ${item.status === 'active' ? 'text-primary' : 'text-destructive'}`}>{item.status}</span>
-      </div>
-    )},
+      )
+    },
+    {
+      header: 'Expiry Date', accessor: (item: any) => (
+        <span className="text-[0.75rem] font-bold text-on-surface-variant uppercase tracking-wider">{new Date(item.expiry).toLocaleDateString()}</span>
+      )
+    },
+    {
+      header: 'Status', accessor: (item: any) => (
+        <div className="flex items-center gap-2.5">
+          <div className={`w-2 h-2 rounded-full ${item.status === 'active' ? 'bg-primary' : 'bg-destructive'} animate-pulse`} />
+          <span className={`text-[0.75rem] font-bold uppercase tracking-widest ${item.status === 'active' ? 'text-primary' : 'text-destructive'}`}>{item.status}</span>
+        </div>
+      )
+    },
   ];
 
   return (
@@ -72,8 +80,8 @@ export default function DomainsPage() {
             <HardDrive size={24} />
           </div>
           <div>
-             <p className="text-[0.65rem] font-bold text-on-surface-variant uppercase tracking-widest mb-1">DNS Clusters</p>
-             <p className="text-[1.5rem] font-bold text-on-surface leading-none">12</p>
+            <p className="text-[0.65rem] font-bold text-on-surface-variant uppercase tracking-widest mb-1">DNS Clusters</p>
+            <p className="text-[1.5rem] font-bold text-on-surface leading-none">12</p>
           </div>
         </div>
         <div className="card-ledger flex items-center gap-6">
@@ -81,8 +89,8 @@ export default function DomainsPage() {
             <AlertCircle size={24} />
           </div>
           <div>
-             <p className="text-[0.65rem] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Expiring</p>
-             <p className="text-[1.5rem] font-bold text-destructive leading-none">5</p>
+            <p className="text-[0.65rem] font-bold text-on-surface-variant uppercase tracking-widest mb-1">Expiring</p>
+            <p className="text-[1.5rem] font-bold text-destructive leading-none">5</p>
           </div>
         </div>
       </div>
