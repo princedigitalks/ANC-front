@@ -1,38 +1,43 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Plus, Search, Filter, Download } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Plus, Search, Filter, Download, Loader2, LogIn, LogOut } from 'lucide-react';
 import { DataTable } from '@/components/DataTable';
 import { Modal, ConfirmDialog } from '@/components/Modal';
+import { fetchClients, createClient, updateClient, deleteClient, type Client } from '@/lib/api/clients';
+import { useAuth } from '@/hooks/useAuth';
+import { login as apiLogin } from '@/lib/api/auth';
 
-interface Client {
-  id: string;
-  name: string;
-  industry: string;
-  contact: string;
-  activeAmcs: number;
-  status: 'active' | 'inactive' | 'pending';
-  lastActivity: string;
-}
-
-const initialClients: Client[] = [
-  { id: '1', name: 'TechFlow Solutions', industry: 'Software', contact: 'Sarah Miller', activeAmcs: 2, status: 'active', lastActivity: '2h ago' },
-  { id: '2', name: 'Global Logistics Ltd', industry: 'Supply Chain', contact: 'Mark Thompson', activeAmcs: 1, status: 'active', lastActivity: '1d ago' },
-  { id: '3', name: 'Alpha Corp', industry: 'Finance', contact: 'David Chen', activeAmcs: 3, status: 'active', lastActivity: '3h ago' },
-  { id: '4', name: 'Creative Studio', industry: 'Design', contact: 'Emma Wilson', activeAmcs: 0, status: 'pending', lastActivity: '5d ago' },
-  { id: '5', name: 'Zion Healthcare', industry: 'Medical', contact: 'James Lee', activeAmcs: 1, status: 'inactive', lastActivity: '2w ago' },
-];
-
-const emptyForm: Omit<Client, 'id'> = { name: '', industry: '', contact: '', activeAmcs: 0, status: 'active', lastActivity: 'Just now' };
+const emptyForm: Omit<Client, 'id' | '_id'> = { name: '', industry: '', contact: '', activeAmcs: 0, status: 'active' };
 
 export default function ClientsPage() {
-  const [clients, setClients] = useState<Client[]>(initialClients);
+  const { user, login, logout, isAdmin, isManager } = useAuth();
+  const [clients, setClients] = useState<Client[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [industryFilter, setIndustryFilter] = useState('All Industries');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
-  const [form, setForm] = useState<Omit<Client, 'id'>>(emptyForm);
+  const [form, setForm] = useState<Omit<Client, 'id' | '_id'>>(emptyForm);
   const [deleteTarget, setDeleteTarget] = useState<Client | null>(null);
+
+  const loadClients = async () => {
+    try {
+      setLoading(true);
+      const data = await fetchClients();
+      setClients(data);
+      setError(null);
+    } catch (err: any) {
+      setError(err.message || 'Failed to fetch clients');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadClients();
+  }, [user]); // Re-fetch when user changes (token might change)
 
   const filtered = clients.filter(c => {
     const matchSearch = c.name.toLowerCase().includes(search.toLowerCase()) || c.industry.toLowerCase().includes(search.toLowerCase());
@@ -41,21 +46,33 @@ export default function ClientsPage() {
   });
 
   const openAdd = () => { setEditingClient(null); setForm(emptyForm); setModalOpen(true); };
-  const openEdit = (client: Client) => { setEditingClient(client); setForm({ name: client.name, industry: client.industry, contact: client.contact, activeAmcs: client.activeAmcs, status: client.status, lastActivity: client.lastActivity }); setModalOpen(true); };
+  const openEdit = (client: Client) => { setEditingClient(client); setForm({ name: client.name, industry: client.industry, contact: client.contact, activeAmcs: client.activeAmcs, status: client.status }); setModalOpen(true); };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!form.name.trim()) return;
-    if (editingClient) {
-      setClients(prev => prev.map(c => c.id === editingClient.id ? { ...editingClient, ...form } : c));
-    } else {
-      setClients(prev => [...prev, { ...form, id: Date.now().toString() }]);
+    try {
+      if (editingClient?.id) {
+        await updateClient(editingClient.id, form);
+      } else {
+        await createClient(form);
+      }
+      setModalOpen(false);
+      loadClients();
+    } catch (err: any) {
+      alert(err.message || 'Failed to save client');
     }
-    setModalOpen(false);
   };
 
-  const handleDelete = () => {
-    if (deleteTarget) setClients(prev => prev.filter(c => c.id !== deleteTarget.id));
-    setDeleteTarget(null);
+  const handleDelete = async () => {
+    if (deleteTarget?.id) {
+      try {
+        await deleteClient(deleteTarget.id);
+        setDeleteTarget(null);
+        loadClients();
+      } catch (err: any) {
+        alert(err.message || 'Failed to delete client');
+      }
+    }
   };
 
   const columns = [
@@ -85,7 +102,9 @@ export default function ClientsPage() {
       </div>
     )},
     { header: 'Last Activity', accessor: (item: Client) => (
-      <span className="text-[0.75rem] font-bold text-on-surface-variant uppercase tracking-wider">{item.lastActivity}</span>
+      <span className="text-[0.75rem] font-bold text-on-surface-variant uppercase tracking-wider">
+        {item.lastActivity ? new Date(item.lastActivity).toLocaleDateString() : 'No activity'}
+      </span>
     )},
   ];
 
@@ -93,23 +112,38 @@ export default function ClientsPage() {
     <div className="space-y-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div>
-          <h1 className="headline-lg text-on-surface">Client Directory</h1>
-          <p className="text-[0.875rem] text-on-surface-variant font-medium mt-2">Manage and monitor your client relationships</p>
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="headline-lg text-on-surface text-balance">Client Directory</h1>
+            {user && (
+              <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[0.65rem] font-bold uppercase tracking-widest">
+                {user.role}
+              </span>
+            )}
+          </div>
+          <p className="text-[0.875rem] text-on-surface-variant font-medium">Manage and monitor your client relationships</p>
         </div>
         <div className="flex items-center gap-4">
-          <button className="btn-secondary flex items-center gap-2"><Download size={18} /><span>Export</span></button>
-          <button className="btn-primary flex items-center gap-2" onClick={openAdd}><Plus size={18} /><span>Add Client</span></button>
+          <button className="btn-secondary flex items-center gap-2 h-10" onClick={logout}>
+            <LogOut size={16} />
+            <span>Logout</span>
+          </button>
+          {isManager && (
+            <button className="btn-primary flex items-center gap-2 h-10" onClick={openAdd}>
+              <Plus size={18} />
+              <span>Add Client</span>
+            </button>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <div className="relative col-span-1 lg:col-span-2">
           <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-          <input type="text" placeholder="Search clients by name, industry..." className="input-ledger w-full pl-12" value={search} onChange={e => setSearch(e.target.value)} />
+          <input type="text" placeholder="Search clients by name, industry..." className="input-ledger w-full pl-12 h-12" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
         <div className="relative">
           <Filter size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-          <select className="input-ledger w-full pl-12 appearance-none cursor-pointer" value={industryFilter} onChange={e => setIndustryFilter(e.target.value)}>
+          <select className="input-ledger w-full pl-12 h-12 appearance-none cursor-pointer" value={industryFilter} onChange={e => setIndustryFilter(e.target.value)}>
             <option>All Industries</option>
             <option>Software</option>
             <option>Finance</option>
@@ -119,7 +153,7 @@ export default function ClientsPage() {
           </select>
         </div>
         <div className="relative">
-          <select className="input-ledger w-full appearance-none cursor-pointer">
+          <select className="input-ledger w-full h-12 appearance-none cursor-pointer">
             <option>Sort by: Name (A-Z)</option>
             <option>Recently Active</option>
             <option>AMC Count</option>
@@ -127,7 +161,12 @@ export default function ClientsPage() {
         </div>
       </div>
 
-      <DataTable columns={columns} data={filtered} onEdit={openEdit} onDelete={setDeleteTarget} />
+      <DataTable<Client> 
+        columns={columns} 
+        data={filtered} 
+        onEdit={isManager ? openEdit : undefined} 
+        onDelete={isAdmin ? setDeleteTarget : undefined} 
+      />
 
       {/* Add / Edit Modal */}
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editingClient ? 'Edit Client' : 'Add New Client'}>
