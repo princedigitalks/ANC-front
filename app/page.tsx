@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import { useRouter } from 'next/navigation';
 import { 
   Users, 
   FileText, 
@@ -26,6 +26,8 @@ const recentActivity = [
 ];
 
 export default function Dashboard() {
+  const router = useRouter();
+
   return (
     <div className="space-y-10">
       {/* Header Section */}
@@ -39,7 +41,7 @@ export default function Dashboard() {
             <Clock size={18} />
             <span>History</span>
           </button>
-          <button className="btn-primary flex items-center gap-2">
+          <button className="btn-primary flex items-center gap-2" onClick={() => router.push('/contracts?new=true')}>
             <Plus size={18} />
             <span>New Contract</span>
           </button>
