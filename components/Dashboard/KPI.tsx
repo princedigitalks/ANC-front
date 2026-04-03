@@ -1,6 +1,5 @@
-'use client';
-
 import React from 'react';
+import Link from 'next/link';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -17,11 +16,12 @@ interface KPICardProps {
     type: 'up' | 'down' | 'neutral';
   };
   icon?: React.ReactNode;
+  href?: string;
 }
 
-export function KPICard({ label, value, trend, icon }: KPICardProps) {
-  return (
-    <div className="card-ledger group hover:bg-surface-bright transition-all duration-300">
+export function KPICard({ label, value, trend, icon, href }: KPICardProps) {
+  const CardContent = (
+    <div className="card-ledger group hover:bg-surface-bright transition-all duration-300 h-full cursor-pointer">
       <div className="flex items-start justify-between mb-6">
         <div className="p-3 bg-primary/10 rounded-md text-primary transition-all duration-300">
           {icon}
@@ -46,4 +46,14 @@ export function KPICard({ label, value, trend, icon }: KPICardProps) {
       </div>
     </div>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className="block h-full">
+        {CardContent}
+      </Link>
+    );
+  }
+
+  return CardContent;
 }
