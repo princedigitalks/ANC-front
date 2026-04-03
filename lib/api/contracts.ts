@@ -9,6 +9,7 @@ export interface Contract {
   startDate: string | Date;
   endDate: string | Date;
   status: 'active' | 'pending' | 'expired';
+  createdAt?: string;
 }
 
 const getHeaders = () => {
