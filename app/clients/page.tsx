@@ -123,12 +123,8 @@ export default function ClientsPage() {
           <p className="text-[0.875rem] text-on-surface-variant font-medium">Manage and monitor your client relationships</p>
         </div>
         <div className="flex items-center gap-4">
-          <button className="btn-secondary flex items-center gap-2 h-10" onClick={logout}>
-            <LogOut size={16} />
-            <span>Logout</span>
-          </button>
           {isManager && (
-            <button className="btn-primary flex items-center gap-2 h-10" onClick={openAdd}>
+            <button className="btn-primary flex items-center gap-2 h-10 shadow-lg shadow-primary/10" onClick={openAdd}>
               <Plus size={18} />
               <span>Add Client</span>
             </button>
