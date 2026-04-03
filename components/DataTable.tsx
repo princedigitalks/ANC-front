@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface Column<T> {
@@ -14,9 +14,11 @@ interface DataTableProps<T> {
   columns: Column<T>[];
   data: T[];
   onRowClick?: (item: T) => void;
+  onEdit?: (item: T) => void;
+  onDelete?: (item: T) => void;
 }
 
-export function DataTable<T extends { id: string | number }>({ columns, data, onRowClick }: DataTableProps<T>) {
+export function DataTable<T extends { id: string | number }>({ columns, data, onRowClick, onEdit, onDelete }: DataTableProps<T>) {
   return (
     <div className="w-full overflow-hidden rounded-md bg-surface-container-lowest shadow-none">
       <div className="overflow-x-auto">
@@ -26,31 +28,47 @@ export function DataTable<T extends { id: string | number }>({ columns, data, on
               {columns.map((col, idx) => (
                 <th key={idx} className={cn("text-[0.7rem] font-bold uppercase tracking-widest", col.className)}>{col.header}</th>
               ))}
-              <th className="w-12"></th>
+              {(onEdit || onDelete) && <th className="w-24 text-right pr-4 text-[0.7rem] font-bold uppercase tracking-widest text-on-surface-variant">Actions</th>}
             </tr>
           </thead>
           <tbody>
             {data.map((item) => (
-              <tr 
-                key={item.id} 
+              <tr
+                key={item.id}
                 onClick={() => onRowClick?.(item)}
-                className={cn(
-                  "transition-colors duration-150",
-                  onRowClick ? "cursor-pointer" : ""
-                )}
+                className={cn("transition-colors duration-150", onRowClick ? "cursor-pointer" : "")}
               >
                 {columns.map((col, idx) => (
                   <td key={idx} className={cn("py-5 px-4 text-[0.875rem] text-on-surface", col.className)}>
-                    {typeof col.accessor === 'function' 
-                      ? col.accessor(item) 
+                    {typeof col.accessor === 'function'
+                      ? col.accessor(item)
                       : (item[col.accessor] as React.ReactNode)}
                   </td>
                 ))}
-                <td className="py-5 px-4 text-right">
-                  <button className="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-bright rounded-md transition-all">
-                    <MoreHorizontal size={18} />
-                  </button>
-                </td>
+                {(onEdit || onDelete) && (
+                  <td className="py-5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center justify-end gap-1">
+                      {onEdit && (
+                        <button
+                          onClick={() => onEdit(item)}
+                          className="p-2 text-on-surface-variant hover:text-primary hover:bg-surface-bright rounded-md transition-all"
+                          title="Edit"
+                        >
+                          <Pencil size={16} />
+                        </button>
+                      )}
+                      {onDelete && (
+                        <button
+                          onClick={() => onDelete(item)}
+                          className="p-2 text-on-surface-variant hover:text-destructive hover:bg-destructive/10 rounded-md transition-all"
+                          title="Delete"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
