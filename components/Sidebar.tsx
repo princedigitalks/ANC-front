@@ -14,10 +14,12 @@ import {
   BarChart3, 
   Settings,
   Menu,
-  X
+  X,
+  LogOut
 } from 'lucide-react';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { useAuth } from '@/hooks/useAuth';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -37,6 +39,7 @@ const navItems = [
 
 export function Sidebar() {
   const pathname = usePathname();
+  const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = React.useState(true);
 
   return (
@@ -44,13 +47,13 @@ export function Sidebar() {
       {/* Mobile Toggle */}
       <button 
         onClick={() => setIsOpen(!isOpen)}
-        className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-ink-sidebar text-white-arch"
+        className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-primary text-white rounded-md shadow-lg"
       >
         {isOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
 
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-40 w-64 bg-surface-container-low transform transition-transform duration-300 ease-in-out lg:translate-x-0",
+        "fixed inset-y-0 left-0 z-40 w-64 bg-surface-container-low border-r border-outline-variant/10 transform transition-transform duration-300 ease-in-out lg:translate-x-0",
         !isOpen && "-translate-x-full"
       )}>
         <div className="flex flex-col h-full">
@@ -68,7 +71,7 @@ export function Sidebar() {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-4 py-6 space-y-2">
+          <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto custom-scrollbar">
             {navItems.map((item) => {
               const isActive = pathname === item.href;
               return (
@@ -76,29 +79,38 @@ export function Sidebar() {
                   key={item.name}
                   href={item.href}
                   className={cn(
-                    "flex items-center gap-3 px-4 py-3 text-sm font-medium transition-all duration-200 rounded-full",
+                    "flex items-center gap-3 px-4 py-3 text-sm font-medium transition-all duration-200 rounded-xl",
                     isActive 
-                      ? "bg-surface-container-lowest text-primary shadow-none" 
+                      ? "bg-primary/10 text-primary shadow-sm" 
                       : "text-on-surface-variant hover:text-on-surface hover:bg-surface-bright"
                   )}
                 >
                   <item.icon size={18} className={cn(isActive ? "text-primary" : "text-on-surface-variant")} />
-                  <span>{item.name}</span>
+                  <span className="font-semibold">{item.name}</span>
                 </Link>
               );
             })}
           </nav>
 
-          {/* Footer Section */}
-          <div className="p-6">
-            <div className="flex items-center gap-4 p-3 rounded-md hover:bg-surface-bright transition-colors cursor-pointer">
-              <div className="w-10 h-10 rounded-full bg-primary/5 flex items-center justify-center text-xs font-bold text-primary">
-                JD
+          {/* Footer Section: User Profile & Logout */}
+          <div className="p-6 border-t border-outline-variant/10">
+            <div className="flex items-center justify-between gap-4 p-3 rounded-xl bg-surface-container-high/50 border border-outline-variant/20 shadow-sm group">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary shrink-0 border border-primary/20 capitalize">
+                  {user?.name?.charAt(0) || 'U'}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-on-surface truncate tracking-tight">{user?.name || 'User'}</p>
+                  <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-widest truncate mt-0.5 opacity-70">{user?.role || 'Guest'}</p>
+                </div>
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-on-surface truncate">John Doe</p>
-                <p className="text-xs text-on-surface-variant truncate">Administrator</p>
-              </div>
+              <button 
+                onClick={logout}
+                className="p-2 text-on-surface-variant hover:text-destructive hover:bg-destructive/10 rounded-lg transition-all"
+                title="Terminate Session"
+              >
+                <LogOut size={18} />
+              </button>
             </div>
           </div>
         </div>
