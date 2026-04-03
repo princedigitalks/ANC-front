@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Globe, Plus, Search, Filter, Download, ArrowUpRight, Shield, Activity, HardDrive } from 'lucide-react';
+import { Globe, Plus, Search, Filter, Download, ArrowUpRight, Shield, Activity, HardDrive, AlertCircle } from 'lucide-react';
 import { DataTable } from '@/components/DataTable';
 
 const mockDomains = [
